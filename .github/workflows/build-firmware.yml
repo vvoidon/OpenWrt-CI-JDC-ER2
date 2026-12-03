@@ -1,0 +1,211 @@
+name: Build RE-CS-08 firmware
+
+on:
+  workflow_call:
+    inputs:
+      immortalwrt_ci:
+        type: boolean
+        default: false
+      initial_ip:
+        type: string
+        default: "192.168.1.1"
+      release_tag:
+        required: true
+        type: string
+      source_repo:
+        required: true
+        type: string
+      source_branch:
+        required: true
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.check.outputs.build }}
+      source_sha: ${{ steps.source.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Fetch source and default feeds
+        id: source
+        env:
+          SOURCE_REPO: ${{ inputs.source_repo }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          IMMORTALWRT_CI: ${{ inputs.immortalwrt_ci }}
+        run: |
+          set -euo pipefail
+          source scripts/common.sh
+          retry git clone --depth=1 --branch "$SOURCE_BRANCH" "$SOURCE_REPO" source
+          cd source
+          retry ./scripts/feeds update -a
+          if [[ "$IMMORTALWRT_CI" == true ]]; then
+            while read -r name repo branch; do
+              retry git clone --depth=1 --branch "$branch" "https://github.com/$repo.git" "feeds/$name"
+            done < "$GITHUB_WORKSPACE/config/immortalwrt-package-sources.txt"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Check for changes affecting RE-CS-08
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          IMMORTALWRT_CI: ${{ inputs.immortalwrt_ci }}
+        run: |
+          set -euo pipefail
+          recipe=(config/re-cs-08-kernel.config scripts .github/workflows/build-firmware.yml)
+          if [[ "$IMMORTALWRT_CI" == true ]]; then
+            recipe+=(config/re-cs-08-immortalwrt.config config/immortalwrt-package-sources.txt
+              .github/workflows/immortalwrt.yml)
+          else
+            recipe+=(config/re-cs-08-lede.config .github/workflows/lede.yml)
+          fi
+          recipe_hash=$(git ls-tree -r HEAD "${recipe[@]}" | sha256sum)
+          cd source
+          bash ../scripts/check-release.sh "$RUNNER_TEMP/source-state.txt" "$RELEASE_TAG" "${recipe_hash%% *}"
+
+      - name: Prepare build dependencies
+        if: steps.check.outputs.build == 'true'
+        run: sudo bash scripts/install-build-dependencies.sh
+
+      - name: Allocate build disk
+        if: steps.check.outputs.build == 'true'
+        uses: easimon/maximize-build-space@c28619d8999a147d5e09c1199f84ff6af6ad5794
+        with:
+          build-mount-path: /mnt/re-cs-08-build
+          root-reserve-mb: 4096
+          swap-size-mb: 1024
+          remove-dotnet: true
+          remove-android: true
+          remove-haskell: true
+
+      - name: Configure and build firmware
+        if: steps.check.outputs.build == 'true'
+        env:
+          IMMORTALWRT_CI: ${{ inputs.immortalwrt_ci }}
+          INITIAL_IP: ${{ inputs.initial_ip }}
+        run: |
+          set -euo pipefail
+          mv source /mnt/re-cs-08-build/source
+          cd /mnt/re-cs-08-build/source
+          ./scripts/feeds install -a
+          config="$GITHUB_WORKSPACE/config/re-cs-08-lede.config"
+          if [[ "$IMMORTALWRT_CI" == true ]]; then
+            config="$GITHUB_WORKSPACE/config/re-cs-08-immortalwrt.config"
+            bash "$GITHUB_WORKSPACE/scripts/configure-immortalwrt.sh" "$INITIAL_IP"
+          fi
+          kernel_config=target/linux/qualcommbe/ipq53xx/config-default
+          kernel_config_tmp=$(mktemp "${kernel_config}.XXXXXX")
+          ./scripts/kconfig.pl '+' "$kernel_config" \
+            "$GITHUB_WORKSPACE/config/re-cs-08-kernel.config" > "$kernel_config_tmp"
+          chmod --reference="$kernel_config" "$kernel_config_tmp"
+          mv "$kernel_config_tmp" "$kernel_config"
+          cp "$config" .config
+          make defconfig
+          required=(CONFIG_TARGET_qualcommbe=y CONFIG_TARGET_qualcommbe_ipq53xx=y
+            CONFIG_PACKAGE_docker=y CONFIG_PACKAGE_dockerd=y CONFIG_PACKAGE_docker-compose=y
+            CONFIG_PACKAGE_luci-app-dockerman=y)
+          if [[ "$IMMORTALWRT_CI" == true ]]; then
+            required+=(CONFIG_TARGET_DEVICE_qualcommbe_ipq53xx_DEVICE_jdcloud_re-cs-08=y
+              CONFIG_PACKAGE_luci-theme-vantage=y)
+          else
+            required+=(CONFIG_TARGET_qualcommbe_ipq53xx_DEVICE_jdcloud_re-cs-08=y
+              "# CONFIG_KERNEL_DEBUG_INFO_BTF is not set")
+          fi
+          for selection in "${required[@]}"; do
+            if ! grep -Fxq "$selection" .config; then
+              echo "::error::The resolved configuration is missing $selection"
+              exit 1
+            fi
+          done
+          resources="$GITHUB_WORKSPACE/scripts/build-resources.py"
+          python3 "$resources" run -- make -j"$(nproc)" download
+          python3 "$resources" run -- make -j"$(nproc)" V=s ||
+            python3 "$resources" run -- make -j1 V=s
+          mkdir -p "$GITHUB_WORKSPACE/firmware"
+          python3 "$GITHUB_WORKSPACE/scripts/source-coverage.py" record \
+            "$RUNNER_TEMP/source-state.txt" "$GITHUB_WORKSPACE/firmware/source-coverage.json"
+          bash "$GITHUB_WORKSPACE/scripts/collect-firmware.sh" \
+            "$GITHUB_WORKSPACE/firmware" "$RUNNER_TEMP/source-state.txt"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.check.outputs.build == 'true'
+        with:
+          name: ${{ inputs.release_tag }}
+          path: firmware/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.release_tag }}
+          path: firmware
+
+      - name: Clear previous release completion marker
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1); then
+            marker=$(jq -r '.assets[] | select(.name == "source-state.txt") | .id' <<< "$release")
+            if [[ -n "$marker" ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$marker"
+            fi
+          elif [[ "$release" != *'(HTTP 404)'* ]]; then
+            printf '%s\n' "$release" >&2
+            exit 1
+          fi
+
+      - name: Publish firmware
+        uses: softprops/action-gh-release@v3.0.3
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: RE-CS-08 ${{ inputs.immortalwrt_ci && 'ImmortalWrt' || 'LEDE' }}
+          body: |
+            RE-CS-08 固件，${{ inputs.immortalwrt_ci && '采用 VIKINGYFY/OpenWRT-CI 配置并预装 LuCI Dockerman。' || '采用 LEDE 默认配置，关闭内核 BTF，并预装 LuCI Dockerman。' }}
+            源码：${{ inputs.source_repo }}/commit/${{ needs.build.outputs.source_sha }}
+            分支：${{ inputs.source_branch }}
+
+            管理地址：http://${{ inputs.initial_ip }}
+            登录账号：`root`
+            初始密码：${{ inputs.immortalwrt_ci && '留空' || '沿用 LEDE 上游默认设置' }}
+            首次登录后请设置新密码。
+          files: |
+            firmware/*.bin
+            firmware/*.manifest
+            firmware/build.config
+            firmware/SHA256SUMS
+            firmware/source-coverage.json
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          make_latest: false
+
+      - name: Mark release complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")
+          for file in firmware/*; do
+            [[ "${file##*/}" == source-state.txt ]] && continue
+            jq -e --arg name "${file##*/}" --argjson size "$(stat -c %s "$file")" \
+              'any(.assets[]; .name == $name and .state == "uploaded" and .size == $size)' \
+              <<< "$release" > /dev/null
+          done
+          gh release upload "$RELEASE_TAG" firmware/source-state.txt --repo "$GITHUB_REPOSITORY" --clobber

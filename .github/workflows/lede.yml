@@ -1,0 +1,22 @@
+name: RE-CS-08 LEDE
+
+on:
+  schedule:
+    # 北京时间 04:00
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: re-cs-08-lede
+  cancel-in-progress: false
+
+jobs:
+  firmware:
+    uses: ./.github/workflows/build-firmware.yml
+    with:
+      release_tag: lede-re-cs-08
+      source_repo: https://github.com/coolsnowwolf/lede
+      source_branch: master

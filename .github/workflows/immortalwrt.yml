@@ -1,0 +1,24 @@
+name: RE-CS-08 ImmortalWrt
+
+on:
+  schedule:
+    # 北京时间 04:00
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: re-cs-08-immortalwrt
+  cancel-in-progress: false
+
+jobs:
+  firmware:
+    uses: ./.github/workflows/build-firmware.yml
+    with:
+      immortalwrt_ci: true
+      initial_ip: "192.168.10.1"
+      release_tag: immortalwrt-re-cs-08
+      source_repo: https://github.com/VIKINGYFY/immortalwrt
+      source_branch: owrt

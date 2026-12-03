@@ -1,0 +1,5 @@
+ci_vantage anothaDev/luci-theme-vantage main
+ci_viking VIKINGYFY/packages main
+ci_natmapt muink/openwrt-natmapt master
+ci_stuntman muink/openwrt-stuntman master
+ci_luci_natmapt muink/luci-app-natmapt master
