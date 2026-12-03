@@ -1,46 +1,39 @@
-[English](README-en.md) ←
+# 京东云 RE-CS-08 固件
 
-# 借助 GitHub Actions 的 OpenWrt 在线集成自动编译.
+为京东云 RE-CS-08 提供 **ImmortalWrt** 和 **LEDE** 两套有线路由固件，均预装 LuCI Dockerman。
 
-## [![Build](https://img.shields.io/github/workflow/status/KFERMercer/OpenWrt/OpenWrt-CI/master?)](https://github.com/KFERMercer/OpenWrt/actions?query=workflow%3AOpenWrt-CI) [![Release](https://img.shields.io/github/release/KFERMercer/OpenWrt-CI?color=blue)](https://github.com/KFERMercer/OpenWrt-CI/releases)
+[固件下载](#固件下载) · [首次登录](#首次登录) · [源码与构建](#源码与构建)
 
-支持自动定制固件, 自动调整依赖及生成配置文件, 无需上传配置. 兼容 [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede) 以及 OpenWrt trunk.
+## 固件下载
 
-同时支持自动合并推送上游提交 (也就是自动更新), 直接把`merge-upstream.yml`放入`.github/workflows/`即可 (默认上游为 coolsnowwolf/lede, 高级玩家请自行改写).
+使用下表的固定下载链接。下载时请区分镜像用途。
 
-感谢[P3TERX](https://github.com/P3TERX/Actions-OpenWrt)珠玉在前.
+| 镜像 | 用途 |
+| --- | --- |
+| `factory.bin` | 用于设备的首次刷写流程 |
+| `sysupgrade.bin` | 用于从已运行的 OpenWrt 系统升级 |
 
-## 使用教程:
+| 固件 | 首次刷写 | 系统升级 |
+| --- | --- | --- |
+| ImmortalWrt | [factory.bin](https://github.com/vvoidon/OpenWrt-CI-JDC-ER2/releases/download/immortalwrt-re-cs-08/immortalwrt-qualcommbe-ipq53xx-jdcloud_re-cs-08-squashfs-factory.bin) | [sysupgrade.bin](https://github.com/vvoidon/OpenWrt-CI-JDC-ER2/releases/download/immortalwrt-re-cs-08/immortalwrt-qualcommbe-ipq53xx-jdcloud_re-cs-08-squashfs-sysupgrade.bin) |
+| LEDE | [factory.bin](https://github.com/vvoidon/OpenWrt-CI-JDC-ER2/releases/download/lede-re-cs-08/openwrt-qualcommbe-ipq53xx-jdcloud_re-cs-08-squashfs-factory.bin) | [sysupgrade.bin](https://github.com/vvoidon/OpenWrt-CI-JDC-ER2/releases/download/lede-re-cs-08/openwrt-qualcommbe-ipq53xx-jdcloud_re-cs-08-squashfs-sysupgrade.bin) |
 
-### 在一切开始前, 你需要的是:
+每套固件在自己的固定标签下更新。 [查看 Releases](https://github.com/vvoidon/OpenWrt-CI-JDC-ER2/releases)
 
-- GitHub 账号
-- 申请使用 GitHub Actions
-- [基本的Git技能](https://www.liaoxuefeng.com/wiki/896043488029600)
-- 自己的OpenWrt分支 ([Lean源](https://github.com/coolsnowwolf/lede)或者[官方源](https://github.com/openwrt/openwrt/))
-- 脑子
+## 首次登录
 
-### 相关文章: 作者-糖炒栗子 
+两套固件均使用管理地址 `192.168.10.1`，用户名为 `root`。管理地址由 [共享配置](config/management-ip.conf) 定义。
 
-- [面向小白的Github_Action使用workflow自动编译lean_openwrt教程](https://zhuanlan.zhihu.com/p/94402324)
-- [关于Github Action自动编译Lean_Openwrt的配置修改问题](https://zhuanlan.zhihu.com/p/94527343)
+| 固件 | 初始密码 |
+| --- | --- |
+| ImmortalWrt | 留空 |
+| LEDE | `password` |
 
-### 1. 注册GitHub账号并开启GitHub Actions (自行搜索方法).
+首次登录后请设置新密码。
 
-### 2. fork [coolsnowwolf/lede](https://github.com/coolsnowwolf/lede) 或者 [OpenWrt trunk](https://github.com/openwrt/openwrt).
+## 源码与构建
 
-### 3. 上传`openwrt-ci.yml`和`merge-upstream.yml`到`/.github/workflows/`下.
+工作流每天北京时间 **04:00** 检查更新，有相关变更时自动构建。也可以在 GitHub Actions 中选择对应工作流手动运行。 [查看构建记录](https://github.com/vvoidon/OpenWrt-CI-JDC-ER2/actions)
 
-### 4. 定制固件:
-
-> 如果你希望定制你的固件:
-
-代码里的注释部分详细介绍了如何在脚本中客制化你的固件. 简单来说, 你只需要解除注释相应行即可.
-
-### 5. 大功告成.
-
-集成编译环境会自动开始编译. 现在返回你的库首页, 点击页面上方的`Actions`按钮就可以查看进度.
-
-> ### 如何下载到编译完成的固件?
-
-进入`Actions`标签页后, 如果相应的集成活动顺利完成 (显示为绿色), 点击页面右上方的`Artifacts`即可看到你的固件 (通常是一个压缩包). 点击即可开始下载.
+- ImmortalWrt 使用 `owrt` 分支。 [源码](https://github.com/VIKINGYFY/immortalwrt/tree/owrt) · [工作流配置](.github/workflows/immortalwrt.yml)
+- LEDE 使用 `master` 分支。 [源码](https://github.com/coolsnowwolf/lede/tree/master) · [工作流配置](.github/workflows/lede.yml)
