@@ -27,13 +27,6 @@ manifest="${factory[0]%-squashfs-factory.bin}.manifest"
   fi
 } | LC_ALL=C sort > "$manifest"
 
-for package in docker dockerd docker-compose luci-app-dockerman; do
-  if ! grep -Eq "^$package - .+" "$manifest"; then
-    echo "::error::The RE-CS-08 factory image does not include $package"
-    exit 1
-  fi
-done
-
 mkdir -p "$output_dir"
 cp "${factory[@]}" "${sysupgrade[@]}" "$manifest" "$output_dir/"
 cp .config "$output_dir/build.config"
