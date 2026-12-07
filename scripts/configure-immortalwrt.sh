@@ -16,6 +16,7 @@ done
 for directory in feeds/ci_*; do
   ln -s "../$directory" "package/${directory##*/}"
 done
+git -C feeds/ci_vantage apply "$GITHUB_WORKSPACE/patches/immortalwrt/vantage/010-optional-wireless-dashboard.patch"
 
 find feeds/luci/collections -type f -name Makefile -exec sed -i \
   '/attendedsysupgrade/d; s/luci-theme-bootstrap/luci-theme-vantage/g' {} +

@@ -68,7 +68,7 @@ jobs:
           recipe=(config/management-ip.conf config/re-cs-08-common.config config/re-cs-08-kernel.config
             patches/re-cs-08 scripts .github/workflows/build-firmware.yml)
           if [[ "$IMMORTALWRT_CI" == true ]]; then
-            recipe+=(config/re-cs-08-immortalwrt.config config/immortalwrt-package-sources.txt
+            recipe+=(config/re-cs-08-immortalwrt.config config/immortalwrt-package-sources.txt patches/immortalwrt
               .github/workflows/immortalwrt.yml)
           else
             recipe+=(config/re-cs-08-lede.config patches/lede .github/workflows/lede.yml)
@@ -106,9 +106,12 @@ jobs:
           if [[ "$IMMORTALWRT_CI" == true ]]; then
             config="$GITHUB_WORKSPACE/config/re-cs-08-immortalwrt.config"
             bash "$GITHUB_WORKSPACE/scripts/configure-immortalwrt.sh"
+            git apply "$GITHUB_WORKSPACE/patches/immortalwrt/010-remove-blocked-ntp-peer.patch"
           else
             install -Dm644 "$GITHUB_WORKSPACE/patches/lede/010-fstools-quiet-missing-fstab.patch" \
               package/system/fstools/patches/010-fstools-quiet-missing-fstab.patch
+            install -m644 "$GITHUB_WORKSPACE/patches/lede/kernel-6.18/711-04-net-dsa-qca8k-skip-host-FDB-entries-on-CPU-ports-purge-stale.patch" \
+              target/linux/generic/pending-6.18/711-04-net-dsa-qca8k-merge-host-fdb-for-multi-cpu.patch
           fi
           bash "$GITHUB_WORKSPACE/scripts/configure-network.sh" "$MANAGEMENT_IP"
           for patch in "$GITHUB_WORKSPACE"/patches/re-cs-08/*.patch; do
