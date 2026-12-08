@@ -106,8 +106,11 @@ jobs:
           if [[ "$IMMORTALWRT_CI" == true ]]; then
             config="$GITHUB_WORKSPACE/config/re-cs-08-immortalwrt.config"
             bash "$GITHUB_WORKSPACE/scripts/configure-immortalwrt.sh"
-            git apply "$GITHUB_WORKSPACE/patches/immortalwrt/010-remove-blocked-ntp-peer.patch"
+            for patch in "$GITHUB_WORKSPACE"/patches/immortalwrt/*.patch; do
+              git apply "$patch"
+            done
           else
+            git apply "$GITHUB_WORKSPACE/patches/lede/020-comment-unavailable-target-repository.patch"
             install -Dm644 "$GITHUB_WORKSPACE/patches/lede/010-fstools-quiet-missing-fstab.patch" \
               package/system/fstools/patches/010-fstools-quiet-missing-fstab.patch
             install -m644 "$GITHUB_WORKSPACE/patches/lede/kernel-6.18/711-04-net-dsa-qca8k-skip-host-FDB-entries-on-CPU-ports-purge-stale.patch" \

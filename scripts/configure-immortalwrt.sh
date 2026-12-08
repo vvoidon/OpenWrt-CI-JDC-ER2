@@ -7,7 +7,7 @@
 set -euo pipefail
 
 aliases=(vantage axonhub diskmanager gecoosac miniupnpd sing-box luci-app-homeproxy
-  luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra natmapt stuntman)
+  luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra stuntman)
 for name in "${aliases[@]}"; do
   while IFS= read -r -d '' directory; do
     python3 -c 'import shutil, sys; shutil.rmtree(sys.argv[1])' "$directory"
@@ -25,8 +25,4 @@ sed -i "s/hostname='.*'/hostname='OWRT'/g" package/base-files/files/bin/config_g
 gnutls=feeds/packages/libs/gnutls/Makefile
 if [[ -f "$gnutls" ]]; then
   sed -i '/package.mk/a CONFIGURE_ARGS += --without-tpm2' "$gnutls"
-fi
-menu=feeds/ci_luci_natmapt/root/usr/share/luci/menu.d/luci-app-natmap.json
-if [[ -f "$menu" ]]; then
-  sed -i 's/network/services/g' "$menu"
 fi

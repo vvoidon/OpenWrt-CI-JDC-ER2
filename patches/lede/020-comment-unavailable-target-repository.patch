@@ -1,0 +1,12 @@
+diff --git a/include/feeds.mk b/include/feeds.mk
+--- a/include/feeds.mk
++++ b/include/feeds.mk
+@@ -48,7 +48,7 @@
+ # 1: destination file
+ define FeedSourcesAppendOPKG
+ ( \
+-  echo 'src/gz %d_core %U/targets/%S/packages'; \
++  echo '# src/gz %d_core %U/targets/%S/packages'; \
+   $(strip $(if $(CONFIG_PER_FEED_REPO), \
+ 	echo 'src/gz %d_base %U/packages/%A/base'; \
+ 	$(if $(CONFIG_BUILDBOT), \
