@@ -177,12 +177,11 @@ jobs:
           fi
 
       - name: Publish firmware
-        uses: softprops/action-gh-release@v3.0.3
-        with:
-          tag_name: ${{ inputs.release_tag }}
-          target_commitish: ${{ github.sha }}
-          name: RE-CS-08 ${{ inputs.immortalwrt_ci && 'ImmortalWrt' || 'LEDE' }}
-          body: |
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TITLE: RE-CS-08 ${{ inputs.immortalwrt_ci && 'ImmortalWrt' || 'LEDE' }}
+          RELEASE_BODY: |
             RE-CS-08 固件，${{ inputs.immortalwrt_ci && '采用 VIKINGYFY/OpenWRT-CI 配置并预装 LuCI Dockerman。' || '采用 LEDE 默认配置，关闭内核 BTF，并预装 LuCI Dockerman。' }}
             源码：${{ inputs.source_repo }}/commit/${{ needs.build.outputs.source_sha }}
             分支：${{ inputs.source_branch }}
@@ -191,15 +190,29 @@ jobs:
             登录账号：`root`
             初始密码：${{ inputs.immortalwrt_ci && '留空' || '沿用 LEDE 上游默认设置' }}
             首次登录后请设置新密码。
-          files: |
-            firmware/*.bin
-            firmware/*.manifest
-            firmware/build.config
-            firmware/SHA256SUMS
-            firmware/source-coverage.json
-          overwrite_files: true
-          fail_on_unmatched_files: true
-          make_latest: false
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          images=(firmware/*.bin)
+          manifests=(firmware/*.manifest)
+          (( ${#images[@]} > 0 && ${#manifests[@]} > 0 ))
+          assets=("${images[@]}" "${manifests[@]}" firmware/build.config firmware/SHA256SUMS firmware/source-coverage.json)
+          for file in "${assets[@]}"; do
+            test -f "$file"
+          done
+
+          if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1); then
+            release_id=$(jq -er '.id' <<< "$release")
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
+              -f name="$RELEASE_TITLE" -f body="$RELEASE_BODY" -f make_latest=false > /dev/null
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          elif [[ "$release" == *'(HTTP 404)'* ]]; then
+            gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+              --title "$RELEASE_TITLE" --notes "$RELEASE_BODY" --latest=false
+          else
+            printf '%s\n' "$release" >&2
+            exit 1
+          fi
 
       - name: Mark release complete
         env:
