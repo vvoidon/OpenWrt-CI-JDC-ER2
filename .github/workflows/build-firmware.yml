@@ -66,6 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           recipe=(config/management-ip.conf config/re-cs-08-common.config config/re-cs-08-kernel.config
+            config/re-cs-08-files
             patches/re-cs-08 scripts .github/workflows/build-firmware.yml)
           if [[ "$IMMORTALWRT_CI" == true ]]; then
             recipe+=(config/re-cs-08-immortalwrt.config config/immortalwrt-package-sources.txt patches/immortalwrt
@@ -120,8 +121,11 @@ jobs:
           for patch in "$GITHUB_WORKSPACE"/patches/re-cs-08/*.patch; do
             git apply "$patch"
           done
-          install -Dm644 "$GITHUB_WORKSPACE/patches/re-cs-08/kernel-6.18/999-warn-only-for-explicit-rdinit.patch" \
-            target/linux/qualcommbe/patches-6.18/999-warn-only-for-explicit-rdinit.patch
+          for patch in "$GITHUB_WORKSPACE"/patches/re-cs-08/kernel-6.18/*.patch; do
+            install -Dm644 "$patch" "target/linux/qualcommbe/patches-6.18/${patch##*/}"
+          done
+          install -Dm644 "$GITHUB_WORKSPACE/config/re-cs-08-files/etc/avahi/avahi-daemon.conf" \
+            files/etc/avahi/avahi-daemon.conf
           kernel_config=target/linux/qualcommbe/ipq53xx/config-default
           kernel_config_tmp=$(mktemp "${kernel_config}.XXXXXX")
           ./scripts/kconfig.pl '+' "$kernel_config" \
