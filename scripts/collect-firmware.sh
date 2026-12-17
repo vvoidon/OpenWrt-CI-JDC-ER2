@@ -26,6 +26,10 @@ manifest="${factory[0]%-squashfs-factory.bin}.manifest"
       awk -F ': ' '/^Package: / { package = $2 } /^Version: / && package { print package " - " $2; package = "" }'
   fi
 } | LC_ALL=C sort > "$manifest"
+grep -q "^luci-app-dockerman - " "$manifest" || {
+  echo "::error::Missing luci-app-dockerman in factory firmware" >&2
+  exit 1
+}
 
 mkdir -p "$output_dir"
 cp "${factory[@]}" "${sysupgrade[@]}" "$manifest" "$output_dir/"

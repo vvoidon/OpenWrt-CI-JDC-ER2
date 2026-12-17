@@ -31,6 +31,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Test source change detection
+        run: python3 -B -m unittest discover -s tests
+
       - name: Read shared management address
         id: network
         run: |
@@ -111,7 +114,6 @@ jobs:
               git apply "$patch"
             done
           else
-            git apply "$GITHUB_WORKSPACE/patches/lede/020-comment-unavailable-target-repository.patch"
             install -Dm644 "$GITHUB_WORKSPACE/patches/lede/010-fstools-quiet-missing-fstab.patch" \
               package/system/fstools/patches/010-fstools-quiet-missing-fstab.patch
             install -m644 "$GITHUB_WORKSPACE/patches/lede/kernel-6.18/711-04-net-dsa-qca8k-skip-host-FDB-entries-on-CPU-ports-purge-stale.patch" \
@@ -135,12 +137,12 @@ jobs:
           common_config="$GITHUB_WORKSPACE/config/re-cs-08-common.config"
           ./scripts/kconfig.pl '+' "$config" "$common_config" > .config
           make defconfig
-          resources="$GITHUB_WORKSPACE/scripts/build-resources.py"
+          resources="$GITHUB_WORKSPACE/scripts/build_resources.py"
           python3 "$resources" run -- make -j"$(nproc)" download
           python3 "$resources" run -- make -j"$(nproc)" V=s ||
             python3 "$resources" run -- make -j1 V=s
           mkdir -p "$GITHUB_WORKSPACE/firmware"
-          python3 "$GITHUB_WORKSPACE/scripts/source-coverage.py" record \
+          python3 "$GITHUB_WORKSPACE/scripts/source_coverage.py" record \
             "$RUNNER_TEMP/source-state.txt" "$GITHUB_WORKSPACE/firmware/source-coverage.json"
           bash "$GITHUB_WORKSPACE/scripts/collect-firmware.sh" \
             "$GITHUB_WORKSPACE/firmware" "$RUNNER_TEMP/source-state.txt"

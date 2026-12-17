@@ -110,6 +110,8 @@ def relevant_path(repo, kind, path, coverage=None):
             r"package/boot/uboot-tools/uboot-envtools/files/qualcommbe_ipq(?!53xx)[0-9]+xx", path):
         return False
     if kind == "firmware" and path.startswith("target/linux/"):
+        if len(parts) == 3:  # Shared build files such as target/linux/Makefile
+            return True
         if not path.startswith(("target/linux/qualcommbe/", "target/linux/generic/")):
             return False
         if path.startswith("target/linux/qualcommbe/dts/") and coverage and coverage["dts"]:

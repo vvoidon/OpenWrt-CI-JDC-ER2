@@ -21,14 +21,14 @@ Keep the dashboard available without wireless queries or nl80211 on the wired RE
  LUCI_MAINTAINER:=anothaDev <10740588+anothaDev@users.noreply.github.com>
 --- a/luci-app-vantage/root/usr/share/rpcd/ucode/luci.vantage
 +++ b/luci-app-vantage/root/usr/share/rpcd/ucode/luci.vantage
-@@ -104,8 +104,16 @@
+@@ -116,5 +116,4 @@
  // with it. tests/plugin.test.js keeps the order.
  import * as rtnl from 'rtnl';
 -import * as nl80211 from 'nl80211';
  import { cursor } from 'uci';
  import { connect } from 'ubus';
- import { access, lsdir, readfile } from 'fs';
-+
+@@ -122,2 +121,11 @@
+
 +let nl80211 = null;
 +if (length(lsdir('/sys/class/ieee80211') ?? [])) {
 +	try {
@@ -37,23 +37,23 @@ Keep the dashboard available without wireless queries or nl80211 on the wired RE
 +		// The wired dashboard works without the wireless module.
 +	}
 +}
- 
++
  const CONFIG = 'vantage';
-@@ -1011,5 +1019,5 @@
+@@ -1197,5 +1205,5 @@
  	let out = [];
  
 -	if (!cfg80211_dev(dev))
 +	if (!nl80211 || !cfg80211_dev(dev))
  		return out;
  
-@@ -1068,5 +1076,5 @@
+@@ -1254,5 +1262,5 @@
  	let out = {}, asked = {};
  
 -	if (!cfg80211_dev(dev) || type(macs) != 'array')
 +	if (!nl80211 || !cfg80211_dev(dev) || type(macs) != 'array')
  		return out;
  
-@@ -1245,4 +1253,7 @@
+@@ -1431,4 +1439,7 @@
  	wireless: {
  		call: function() {
 +			if (!nl80211)

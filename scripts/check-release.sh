@@ -31,7 +31,7 @@ if response=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>&1); then
     trap 'rm -rf "$baseline"' EXIT
     gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$baseline" \
       --pattern source-state.txt --pattern source-coverage.json
-    build=$(python3 "$GITHUB_WORKSPACE/scripts/source-coverage.py" check "$state_file" "$baseline")
+    build=$(python3 "$GITHUB_WORKSPACE/scripts/source_coverage.py" check "$state_file" "$baseline")
   fi
 elif [[ "$response" != *'(HTTP 404)'* ]]; then
   printf '%s\n' "$response" >&2
