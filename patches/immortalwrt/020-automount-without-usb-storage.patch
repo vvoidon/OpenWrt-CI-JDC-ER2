@@ -1,16 +1,16 @@
 diff --git a/package/emortal/automount/Makefile b/package/emortal/automount/Makefile
 --- a/package/emortal/automount/Makefile
 +++ b/package/emortal/automount/Makefile
-@@ -9,11 +9,7 @@
- 
- PKG_NAME:=automount
+@@ -7,11 +7,7 @@
  PKG_FLAGS:=nonshared
--PKG_RELEASE:=10
+ PKG_VERSION:=20261220
+-PKG_RELEASE:=1
++PKG_RELEASE:=2
+ PKG_LICENSE:=GPL-2.0-only
 -
 -PKG_CONFIG_DEPENDS:= \
 -	CONFIG_TARGET_ramips \
 -	CONFIG_USB_SUPPORT
-+PKG_RELEASE:=11
  
  include $(INCLUDE_DIR)/package.mk
  
