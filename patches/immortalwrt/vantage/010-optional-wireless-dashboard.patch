@@ -21,13 +21,13 @@ Keep the dashboard available without wireless queries or nl80211 on the wired RE
  LUCI_MAINTAINER:=anothaDev <10740588+anothaDev@users.noreply.github.com>
 --- a/luci-app-vantage/root/usr/share/rpcd/ucode/luci.vantage
 +++ b/luci-app-vantage/root/usr/share/rpcd/ucode/luci.vantage
-@@ -116,5 +116,4 @@
+@@ -118,5 +118,4 @@
  // with it. tests/plugin.test.js keeps the order.
  import * as rtnl from 'rtnl';
 -import * as nl80211 from 'nl80211';
  import { cursor } from 'uci';
  import { connect } from 'ubus';
-@@ -122,2 +121,11 @@
+@@ -124,2 +123,11 @@
 
 +let nl80211 = null;
 +if (length(lsdir('/sys/class/ieee80211') ?? [])) {
@@ -39,25 +39,25 @@ Keep the dashboard available without wireless queries or nl80211 on the wired RE
 +}
 +
  const CONFIG = 'vantage';
-@@ -1197,5 +1205,5 @@
+@@ -1223,5 +1231,5 @@
  	let out = [];
  
 -	if (!cfg80211_dev(dev))
 +	if (!nl80211 || !cfg80211_dev(dev))
  		return out;
  
-@@ -1254,5 +1262,5 @@
+@@ -1280,5 +1288,5 @@
  	let out = {}, asked = {};
  
 -	if (!cfg80211_dev(dev) || type(macs) != 'array')
 +	if (!nl80211 || !cfg80211_dev(dev) || type(macs) != 'array')
  		return out;
  
-@@ -1431,4 +1439,7 @@
+@@ -1457,4 +1465,7 @@
  	wireless: {
  		call: function() {
 +			if (!nl80211)
 +				return {};
 +
- 			let reply = connect()?.call('network.wireless', 'status');
- 			let out = {};
+ 			// rpcd keeps this VM alive across dashboard polls.
+ 			const conn = connect();
