@@ -43,10 +43,8 @@
  	aliases {
  		led-boot = &led_system_blue;
  		led-failsafe = &led_system_red;
-@@ -125,6 +157,22 @@
- 	nvmem-cell-names = "mac-address";
- };
- 
+@@
+-&qcom_ppe {
 +&cpu0 {
 +	#cooling-cells = <2>;
 +};
@@ -63,6 +61,4 @@
 +	#cooling-cells = <2>;
 +};
 +
- &qcom_ppe {
- 	ethernet-ports {
- 		ppe_sfp: port@2 {
++&qcom_ppe {
